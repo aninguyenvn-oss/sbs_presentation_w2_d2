@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐸 Mystery Frog Game!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --jungle: #1a3a1a;
+    --leaf: #2d6a2d;
+    --lime: #6bcf3e;
+    --gold: #ffd234;
+    --coral: #ff6b6b;
+    --sky: #4ecdc4;
+    --cream: #fffdf0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    font-family: 'Nunito', sans-serif;
+    background: var(--jungle);
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 160px 80px at 8% 18%, rgba(45,106,45,0.45) 0%, transparent 70%),
+      radial-gradient(ellipse 120px 60px at 88% 12%, rgba(45,106,45,0.35) 0%, transparent 70%),
+      radial-gradient(ellipse 140px 70px at 65% 85%, rgba(45,106,45,0.4) 0%, transparent 70%),
+      radial-gradient(ellipse 110px 55px at 20% 75%, rgba(45,106,45,0.3) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .game-shell {
+    position: relative;
+    z-index: 1;
+    width: 90vw;
+    height: 90vh;
+    margin: 5vh auto;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 1.2vh, 14px);
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.4rem, 5.5vw, 5rem);
+    color: var(--lime);
+    text-shadow: 4px 4px 0 rgba(0,0,0,0.3), 0 0 40px rgba(107,207,62,0.35);
+    letter-spacing: 2px;
+    line-height: 1.05;
+  }
+
+  header p {
+    font-size: clamp(1rem, 2.2vw, 1.7rem);
+    color: var(--gold);
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  /* ── SCOREBOARD ── */
+  .scoreboard-wrap {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: clamp(6px, 1vw, 14px);
+    justify-content: center;
+  }
+
+  .scoreboard {
+    display: flex;
+    gap: clamp(6px, 1vw, 14px);
+    flex-wrap: wrap;
+    justify-content: center;
+    flex: 1;
+  }
+
+  .team-score {
+    background: rgba(255,255,255,0.07);
+    border: 2px solid rgba(107,207,62,0.3);
+    border-radius: clamp(10px, 1.5vw, 18px);
+    padding: clamp(6px, 1vh, 12px) clamp(10px, 1.5vw, 20px);
+    text-align: center;
+    min-width: clamp(80px, 10vw, 140px);
+    backdrop-filter: blur(4px);
+    transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+    position: relative;
+  }
+
+  .team-score.active-team {
+    border-color: var(--gold);
+    background: rgba(255,210,52,0.13);
+    box-shadow: 0 0 20px rgba(255,210,52,0.3);
+  }
+
+  .team-label {
+    font-size: clamp(0.6rem, 1vw, 0.85rem);
+    font-weight: 800;
+    color: rgba(255,255,255,0.5);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+
+  .team-name {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(0.95rem, 1.8vw, 1.6rem);
+    color: #fff;
+    margin: 1px 0;
+    white-space: nowrap;
+  }
+
+  .score-val {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.6rem, 3vw, 2.8rem);
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s;
+  }
+
+  .score-val:hover { transform: scale(1.12); }
+
+  /* editable score input */
+  .score-input {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+    width: clamp(60px, 8vw, 110px);
+    background: rgba(255,255,255,0.15);
+    border: 2px solid var(--gold);
+    border-radius: 8px;
+    color: #fff;
+    text-align: center;
+    outline: none;
+    line-height: 1;
+    padding: 2px 4px;
+  }
+
+  .score-input:focus { background: rgba(255,255,255,0.22); }
+
+  /* settings cog */
+  .settings-btn {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 50%;
+    width: clamp(36px, 4vw, 56px);
+    height: clamp(36px, 4vw, 56px);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: clamp(1.1rem, 2vw, 1.8rem);
+    transition: background 0.2s, transform 0.2s;
+    flex-shrink: 0;
+  }
+  .settings-btn:hover { background: rgba(255,255,255,0.18); transform: rotate(30deg); }
+
+  /* ── TURN BAR ── */
+  .turn-bar {
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .turn-bar span {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--jungle);
+    font-weight: 800;
+    font-size: clamp(0.95rem, 2vw, 1.7rem);
+    padding: clamp(5px,0.8vh,10px) clamp(16px,2.5vw,32px);
+    border-radius: 999px;
+  }
+
+  /* ── SENTENCE FRAME ── */
+  .frame-banner {
+    background: rgba(107,207,62,0.12);
+    border: 2px dashed rgba(107,207,62,0.5);
+    border-radius: clamp(10px,1.5vw,18px);
+    text-align: center;
+    padding: clamp(8px,1.2vh,16px) clamp(12px,2vw,28px);
+    flex-shrink: 0;
+  }
+
+  .frame-banner p {
+    color: var(--cream);
+    font-size: clamp(1.1rem, 2.5vw, 2.2rem);
+    font-weight: 800;
+  }
+
+  .blank {
+    display: inline-block;
+    border-bottom: 3px solid var(--lime);
+    min-width: clamp(70px, 8vw, 140px);
+    margin: 0 6px;
+    color: var(--lime);
+    font-family: 'Fredoka One', cursive;
+  }
+
+  /* ── FROG CARDS ── */
+  .frogs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(10px, 1.5vw, 22px);
+    flex: 1;
+    min-height: 0;
+  }
+
+  .frog-card {
+    background: rgba(255,255,255,0.06);
+    border-radius: clamp(14px, 2vw, 26px);
+    padding: clamp(12px, 2vh, 26px) clamp(10px, 1.5vw, 20px) clamp(10px, 1.5vh, 20px);
+    text-align: center;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(.34,1.56,.64,1), box-shadow 0.22s, border-color 0.22s, background 0.22s;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(4px, 0.8vh, 10px);
+  }
+
+  .frog-card.green  { border-color: rgba(107,207,62,0.5); }
+  .frog-card.blue   { border-color: rgba(78,205,196,0.5); }
+  .frog-card.orange { border-color: rgba(255,167,38,0.5); }
+
+  .frog-card:not(.revealed):not(.used):hover {
+    transform: translateY(-8px) scale(1.03);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+
+  .frog-card.green:not(.used):hover  { border-color: var(--lime); background: rgba(107,207,62,0.12); }
+  .frog-card.blue:not(.used):hover   { border-color: var(--sky);  background: rgba(78,205,196,0.12); }
+  .frog-card.orange:not(.used):hover { border-color: #ffa726;     background: rgba(255,167,38,0.12); }
+
+  .frog-card.used { opacity: 0.32; cursor: not-allowed; transform: none !important; }
+
+  .frog-svg-wrap {
+    width: clamp(90px, 14vw, 210px);
+    height: clamp(90px, 14vw, 210px);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .frog-svg-wrap svg { width: 100%; height: 100%; }
+
+  .frog-card:not(.used):hover .frog-svg-wrap {
+    animation: wiggle 0.4s ease;
+    filter: drop-shadow(0 8px 18px rgba(0,0,0,0.4));
+  }
+
+  @keyframes wiggle {
+    0%,100% { transform: rotate(0deg); }
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+  }
+
+  .frog-color-label {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.2rem, 2.5vw, 2.2rem);
+  }
+
+  .frog-card.green  .frog-color-label { color: var(--lime); }
+  .frog-card.blue   .frog-color-label { color: var(--sky); }
+  .frog-card.orange .frog-color-label { color: #ffa726; }
+
+  .frog-sentence {
+    font-size: clamp(0.85rem, 1.6vw, 1.4rem);
+    color: rgba(255,255,255,0.88);
+    font-weight: 700;
+    line-height: 1.4;
+    background: rgba(0,0,0,0.28);
+    border-radius: clamp(6px, 1vw, 12px);
+    padding: clamp(6px, 0.8vh, 12px) clamp(8px, 1vw, 14px);
+    width: 100%;
+  }
+
+  .frog-card.green  .frog-sentence .word { color: var(--lime); font-weight: 900; }
+  .frog-card.blue   .frog-sentence .word { color: var(--sky);  font-weight: 900; }
+  .frog-card.orange .frog-sentence .word { color: #ffa726;     font-weight: 900; }
+
+  /* ── REVEAL OVERLAY ── */
+  .reveal-overlay {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fredoka One', cursive;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    gap: 4px;
+  }
+
+  .frog-card.revealed .reveal-overlay { opacity: 1; pointer-events: auto; }
+  .reveal-overlay.positive { background: rgba(107,207,62,0.94); }
+  .reveal-overlay.negative { background: rgba(255,107,107,0.94); }
+
+  .points-big {
+    font-size: clamp(3rem, 7vw, 7rem);
+    color: #fff;
+    text-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+    line-height: 1;
+  }
+
+  .points-label {
+    font-size: clamp(1rem, 2vw, 1.8rem);
+    color: rgba(255,255,255,0.88);
+  }
+
+  .claim-btn {
+    margin-top: 8px;
+    background: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: clamp(7px,1vh,14px) clamp(18px,2.5vw,36px);
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(0.95rem, 1.8vw, 1.6rem);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  .reveal-overlay.positive .claim-btn { color: #2d6a2d; }
+  .reveal-overlay.negative .claim-btn { color: #c0392b; }
+  .claim-btn:hover { transform: scale(1.08); }
+
+  /* ── RESET ROW ── */
+  .reset-row {
+    text-align: center;
+    flex-shrink: 0;
+    padding-bottom: 2px;
+  }
+
+  .reset-btn {
+    background: transparent;
+    border: 2px solid rgba(255,255,255,0.22);
+    color: rgba(255,255,255,0.5);
+    border-radius: 999px;
+    padding: clamp(6px,0.8vh,12px) clamp(16px,2vw,28px);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: clamp(0.85rem, 1.5vw, 1.3rem);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover { border-color: var(--coral); color: var(--coral); }
+
+  /* ── CONFIRM MODAL ── */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+  }
+
+  .modal-bg.show { display: flex; }
+
+  .modal {
+    background: var(--cream);
+    border-radius: clamp(16px, 2.5vw, 30px);
+    padding: clamp(24px, 4vh, 44px) clamp(20px, 3vw, 40px);
+    max-width: min(520px, 88vw);
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.55);
+    animation: popIn 0.3s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.65); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  .modal-frog-svg { width: clamp(70px,10vw,110px); height: clamp(70px,10vw,110px); margin: 0 auto 10px; }
+
+  .modal h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.3rem, 2.8vw, 2.2rem);
+    color: var(--jungle);
+    margin-bottom: 8px;
+  }
+
+  .modal p {
+    font-size: clamp(0.95rem, 1.8vw, 1.5rem);
+    color: #555;
+    margin-bottom: 18px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .sentence-highlight {
+    display: block;
+    background: var(--jungle);
+    color: var(--lime);
+    border-radius: 10px;
+    padding: clamp(7px,1vh,14px) 14px;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1rem, 2vw, 1.7rem);
+    margin: 8px 0;
+  }
+
+  .modal-actions { display: flex; gap: 12px; justify-content: center; }
+
+  .btn-yes, .btn-no {
+    border: none;
+    border-radius: 999px;
+    padding: clamp(9px,1.2vh,16px) clamp(22px,3vw,40px);
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1rem, 2vw, 1.7rem);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  .btn-yes { background: var(--lime); color: var(--jungle); box-shadow: 0 4px 0 #3a8a1a; }
+  .btn-yes:hover { transform: translateY(-2px); }
+  .btn-no  { background: var(--coral); color: #fff; box-shadow: 0 4px 0 #c0392b; }
+  .btn-no:hover  { transform: translateY(-2px); }
+
+  /* ── SETTINGS MODAL ── */
+  .settings-modal {
+    background: var(--cream);
+    border-radius: clamp(16px, 2.5vw, 30px);
+    padding: clamp(20px, 3vh, 36px) clamp(18px, 3vw, 36px);
+    max-width: min(500px, 90vw);
+    width: 100%;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.55);
+    animation: popIn 0.3s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .settings-modal h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.3rem, 2.5vw, 2rem);
+    color: var(--jungle);
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .team-settings-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .team-settings-row label {
+    font-weight: 800;
+    font-size: clamp(0.9rem, 1.6vw, 1.3rem);
+    color: var(--jungle);
+    width: clamp(80px, 12vw, 140px);
+    flex-shrink: 0;
+  }
+
+  .team-settings-row input[type="text"] {
+    flex: 1;
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+    font-weight: 700;
+    border: 2px solid rgba(0,0,0,0.15);
+    border-radius: 8px;
+    padding: 6px 10px;
+    outline: none;
+    color: var(--jungle);
+  }
+
+  .team-settings-row input[type="text"]:focus { border-color: var(--lime); }
+
+  .team-color-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .team-count-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .team-count-row label {
+    font-weight: 800;
+    font-size: clamp(0.9rem, 1.6vw, 1.3rem);
+    color: var(--jungle);
+  }
+
+  .team-count-row select {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(0.9rem, 1.5vw, 1.2rem);
+    font-weight: 700;
+    border: 2px solid rgba(0,0,0,0.15);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--jungle);
+    outline: none;
+  }
+
+  .settings-save {
+    display: block;
+    width: 100%;
+    background: var(--lime);
+    color: var(--jungle);
+    border: none;
+    border-radius: 999px;
+    padding: clamp(9px,1.2vh,16px) 0;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1rem, 1.8vw, 1.5rem);
+    cursor: pointer;
+    margin-top: 8px;
+    box-shadow: 0 4px 0 #3a8a1a;
+    transition: transform 0.15s;
+  }
+
+  .settings-save:hover { transform: translateY(-2px); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: clamp(16px, 3vh, 36px);
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--jungle);
+    border: 2px solid var(--lime);
+    color: #fff;
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1rem, 2vw, 1.7rem);
+    padding: clamp(10px,1.5vh,18px) clamp(22px,3vw,40px);
+    border-radius: 999px;
+    z-index: 200;
+    transition: transform 0.4s cubic-bezier(.34,1.56,.64,1), opacity 0.3s;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="game-shell">
+
+  <!-- HEADER -->
+  <header>
+    <h1>🎁 Mystery Frog!</h1>
+    <p>Say the sentence → Pick a frog → Win points!</p>
+  </header>
+
+  <!-- SCOREBOARD -->
+  <div class="scoreboard-wrap">
+    <div class="scoreboard" id="scoreboard"></div>
+    <button class="settings-btn" onclick="openSettings()" title="Edit teams">⚙️</button>
+  </div>
+
+  <!-- TURN BAR -->
+  <div class="turn-bar">
+    <span id="turn-text">Loading...</span>
+  </div>
+
+  <!-- SENTENCE FRAME -->
+  <div class="frame-banner">
+    <p>Say: &ldquo;Frogs can <span class="blank">_______</span> to stay safe.&rdquo;</p>
+  </div>
+
+  <!-- FROG CARDS -->
+  <div class="frogs-grid" id="frogs-grid">
+
+    <div class="frog-card green" data-word="hide" data-index="0">
+      <div class="frog-svg-wrap" id="svg-0"></div>
+      <div class="frog-color-label">🟢 Green Frog</div>
+      <div class="frog-sentence">Frogs can <span class="word">hide</span> to stay safe.</div>
+      <div class="reveal-overlay" id="overlay-0">
+        <div class="points-big" id="points-0"></div>
+        <div class="points-label">points!</div>
+        <button class="claim-btn" onclick="claimPoints(0)">Claim! ✅</button>
+      </div>
+    </div>
+
+    <div class="frog-card blue" data-word="jump" data-index="1">
+      <div class="frog-svg-wrap" id="svg-1"></div>
+      <div class="frog-color-label">🔵 Blue Frog</div>
+      <div class="frog-sentence">Frogs can <span class="word">jump</span> to stay safe.</div>
+      <div class="reveal-overlay" id="overlay-1">
+        <div class="points-big" id="points-1"></div>
+        <div class="points-label">points!</div>
+        <button class="claim-btn" onclick="claimPoints(1)">Claim! ✅</button>
+      </div>
+    </div>
+
+    <div class="frog-card orange" data-word="camouflage" data-index="2">
+      <div class="frog-svg-wrap" id="svg-2"></div>
+      <div class="frog-color-label">🟠 Orange Frog</div>
+      <div class="frog-sentence">Frogs can <span class="word">camouflage</span> to stay safe.</div>
+      <div class="reveal-overlay" id="overlay-2">
+        <div class="points-big" id="points-2"></div>
+        <div class="points-label">points!</div>
+        <button class="claim-btn" onclick="claimPoints(2)">Claim! ✅</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RESET -->
+  <div class="reset-row">
+    <button class="reset-btn" onclick="resetRound()">🔄 New Round (shuffle points)</button>
+  </div>
+
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-frog-svg" id="modal-frog-svg"></div>
+    <h2 id="modal-title">Did they say it?</h2>
+    <p id="modal-body"></p>
+    <div class="modal-actions">
+      <button class="btn-yes" onclick="confirmSaid(true)">✅ Yes!</button>
+      <button class="btn-no"  onclick="confirmSaid(false)">❌ Not yet</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="settings-modal">
+  <div class="settings-modal">
+    <h2>⚙️ Edit Teams</h2>
+    <div class="team-count-row">
+      <label>Number of teams:</label>
+      <select id="team-count-select" onchange="updateSettingsRows()">
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5" selected>5</option>
+        <option value="6">6</option>
+      </select>
+    </div>
+    <div id="team-name-rows"></div>
+    <button class="settings-save" onclick="saveSettings()">✅ Save & Apply</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ── FROG SVG FACTORY ── */
+  function frogSVG(body, belly, dark) {
+    return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="38" cy="38" rx="14" ry="13" fill="${body}"/>
+      <ellipse cx="82" cy="38" rx="14" ry="13" fill="${body}"/>
+      <ellipse cx="38" cy="37" rx="10" ry="10" fill="white"/>
+      <ellipse cx="82" cy="37" rx="10" ry="10" fill="white"/>
+      <ellipse cx="39" cy="38" rx="6" ry="6" fill="#1a1a1a"/>
+      <ellipse cx="83" cy="38" rx="6" ry="6" fill="#1a1a1a"/>
+      <ellipse cx="41" cy="36" rx="2" ry="2" fill="white"/>
+      <ellipse cx="85" cy="36" rx="2" ry="2" fill="white"/>
+      <ellipse cx="60" cy="80" rx="40" ry="32" fill="${body}"/>
+      <ellipse cx="60" cy="58" rx="34" ry="22" fill="${body}"/>
+      <ellipse cx="60" cy="82" rx="28" ry="22" fill="${belly}"/>
+      <path d="M44 68 Q60 78 76 68" stroke="${dark}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="53" cy="60" rx="2.5" ry="2" fill="${dark}"/>
+      <ellipse cx="67" cy="60" rx="2.5" ry="2" fill="${dark}"/>
+      <ellipse cx="22" cy="92" rx="10" ry="7" fill="${body}" transform="rotate(-20 22 92)"/>
+      <ellipse cx="98" cy="92" rx="10" ry="7" fill="${body}" transform="rotate(20 98 92)"/>
+      <ellipse cx="30" cy="108" rx="16" ry="7" fill="${body}" transform="rotate(-10 30 108)"/>
+      <ellipse cx="90" cy="108" rx="16" ry="7" fill="${body}" transform="rotate(10 90 108)"/>
+      <ellipse cx="18" cy="112" rx="4" ry="3" fill="${dark}"/>
+      <ellipse cx="28" cy="114" rx="4" ry="3" fill="${dark}"/>
+      <ellipse cx="38" cy="113" rx="4" ry="3" fill="${dark}"/>
+      <ellipse cx="82" cy="113" rx="4" ry="3" fill="${dark}"/>
+      <ellipse cx="92" cy="114" rx="4" ry="3" fill="${dark}"/>
+      <ellipse cx="102" cy="112" rx="4" ry="3" fill="${dark}"/>
+      <ellipse cx="52" cy="88" rx="5" ry="4" fill="${dark}" opacity="0.45"/>
+      <ellipse cx="70" cy="90" rx="5" ry="4" fill="${dark}" opacity="0.45"/>
+    </svg>`;
+  }
+
+  const FROGS = [
+    { body:'#4CAF50', belly:'#A5D6A7', dark:'#2E7D32' },
+    { body:'#00ACC1', belly:'#B2EBF2', dark:'#00838F' },
+    { body:'#FF7043', belly:'#FFCCBC', dark:'#BF360C' },
+  ];
+
+  FROGS.forEach((f,i) => {
+    document.getElementById(`svg-${i}`).innerHTML = frogSVG(f.body, f.belly, f.dark);
+  });
+
+  /* ── TEAM CONFIG ── */
+  const DEFAULT_TEAMS = [
+    { name:'🐸 Frog',   color:'#6bcf3e' },
+    { name:'🦅 Eagle',  color:'#4ecdc4' },
+    { name:'🐜 Ant',    color:'#ffa726' },
+    { name:'🐝 Bee',    color:'#ffd234' },
+    { name:'🐢 Turtle', color:'#ff6b6b' },
+  ];
+
+  const TEAM_COLORS = ['#6bcf3e','#4ecdc4','#ffa726','#ffd234','#ff6b6b','#e879f9'];
+
+  let teams = DEFAULT_TEAMS.map(t => ({ ...t }));
+  let scores = teams.map(() => 0);
+  let currentTeam = 0;
+
+  /* ── POINTS ── */
+  const POINT_VALUES = [10,20,30,40,50,60,70,80,90,100,-10,-20,-30,-40,-50,-60,-70,-80,-90,-100];
+  let cardPoints = [];
+  let pendingCard = null;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+    return a;
+  }
+
+  function assignPoints() {
+    const pool = shuffle(POINT_VALUES);
+    cardPoints = [pool[0], pool[1], pool[2]];
+  }
+
+  /* ── RENDER SCOREBOARD ── */
+  function renderScoreboard() {
+    const sb = document.getElementById('scoreboard');
+    sb.innerHTML = '';
+    teams.forEach((t, i) => {
+      const div = document.createElement('div');
+      div.className = 'team-score' + (i === currentTeam ? ' active-team' : '');
+      div.dataset.team = i;
+      div.innerHTML = `
+        <div class="team-label">Team</div>
+        <div class="team-name">${t.name}</div>
+        <div class="score-val" style="color:${t.color}" title="Click to edit score" onclick="editScore(${i}, this)">${scores[i]}</div>`;
+      sb.appendChild(div);
+    });
+  }
+
+  function updateTurnText() {
+    document.getElementById('turn-text').textContent =
+      `${teams[currentTeam].name}'s Turn — Say the sentence to pick!`;
+  }
+
+  /* ── INLINE SCORE EDIT ── */
+  function editScore(idx, el) {
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.className = 'score-input';
+    inp.value = scores[idx];
+    inp.style.color = teams[idx].color;
+    el.replaceWith(inp);
+    inp.focus(); inp.select();
+
+    function commit() {
+      const val = parseInt(inp.value) || 0;
+      scores[idx] = Math.max(-9999, Math.min(9999, val));
+      renderScoreboard();
+    }
+
+    inp.addEventListener('blur', commit);
+    inp.addEventListener('keydown', e => { if(e.key==='Enter') inp.blur(); if(e.key==='Escape'){scores[idx]=scores[idx];renderScoreboard();} });
+  }
+
+  /* ── CARD CLICK ── */
+  function handleCardClick(e) {
+    const card = e.currentTarget;
+    if (card.classList.contains('used') || card.classList.contains('revealed')) return;
+    const idx = parseInt(card.dataset.index);
+    const word = card.dataset.word;
+    const colorClass = [...card.classList].find(c => ['green','blue','orange'].includes(c));
+    const f = FROGS[idx];
+    pendingCard = { card, idx, word, colorClass, f };
+
+    document.getElementById('modal-frog-svg').innerHTML = frogSVG(f.body, f.belly, f.dark);
+    document.getElementById('modal-title').textContent =
+      `${teams[currentTeam].name} chose the ${colorClass.charAt(0).toUpperCase()+colorClass.slice(1)} Frog!`;
+    document.getElementById('modal-body').innerHTML =
+      `Did they say the sentence out loud?<span class="sentence-highlight">"Frogs can ${word} to stay safe."</span>`;
+    document.getElementById('modal').classList.add('show');
+  }
+
+  function confirmSaid(yes) {
+    document.getElementById('modal').classList.remove('show');
+    if (!yes || !pendingCard) { pendingCard=null; return; }
+    const { card, idx } = pendingCard;
+    pendingCard = null;
+    const pts = cardPoints[idx];
+    const overlay = card.querySelector('.reveal-overlay');
+    document.getElementById(`points-${idx}`).textContent = (pts>0?'+':'')+pts;
+    overlay.className = 'reveal-overlay ' + (pts>0?'positive':'negative');
+    card.classList.add('revealed');
+  }
+
+  function claimPoints(idx) {
+    const card = document.querySelector(`.frog-card[data-index="${idx}"]`);
+    const pts = cardPoints[idx];
+    scores[currentTeam] = Math.max(0, scores[currentTeam] + pts);
+    card.classList.remove('revealed');
+    card.classList.add('used');
+    showToast(pts>0
+      ? `🎉 ${teams[currentTeam].name} +${pts} points!`
+      : `💥 Oh no! ${teams[currentTeam].name} ${pts} points!`);
+    currentTeam = (currentTeam+1) % teams.length;
+    renderScoreboard();
+    updateTurnText();
+  }
+
+  function resetRound() {
+    assignPoints();
+    document.querySelectorAll('.frog-card').forEach(card => {
+      card.classList.remove('used','revealed');
+      card.querySelector('.reveal-overlay').className = 'reveal-overlay';
+    });
+    showToast('🔄 New round! Points reshuffled!');
+  }
+
+  /* ── SETTINGS ── */
+  function openSettings() {
+    document.getElementById('team-count-select').value = teams.length;
+    updateSettingsRows();
+    document.getElementById('settings-modal').classList.add('show');
+  }
+
+  function updateSettingsRows() {
+    const count = parseInt(document.getElementById('team-count-select').value);
+    const container = document.getElementById('team-name-rows');
+    container.innerHTML = '';
+    for (let i=0; i<count; i++) {
+      const name = teams[i] ? teams[i].name : `Team ${i+1}`;
+      const color = TEAM_COLORS[i];
+      const row = document.createElement('div');
+      row.className = 'team-settings-row';
+      row.innerHTML = `
+        <div class="team-color-dot" style="background:${color}"></div>
+        <label>Team ${i+1}</label>
+        <input type="text" id="team-name-${i}" value="${name}" maxlength="20" placeholder="Team ${i+1} name">`;
+      container.appendChild(row);
+    }
+  }
+
+  function saveSettings() {
+    const count = parseInt(document.getElementById('team-count-select').value);
+    const newTeams = [];
+    for (let i=0; i<count; i++) {
+      const inp = document.getElementById(`team-name-${i}`);
+      newTeams.push({ name: inp.value.trim() || `Team ${i+1}`, color: TEAM_COLORS[i] });
+    }
+    teams = newTeams;
+    // keep existing scores where possible, fill with 0
+    scores = teams.map((_,i) => scores[i] ?? 0);
+    if (currentTeam >= teams.length) currentTeam = 0;
+    document.getElementById('settings-modal').classList.remove('show');
+    renderScoreboard();
+    updateTurnText();
+    showToast('✅ Teams updated!');
+  }
+
+  /* ── TOAST ── */
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  /* ── CLOSE MODALS ON BACKGROUND CLICK ── */
+  document.getElementById('settings-modal').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('show');
+  });
+
+  /* ── INIT ── */
+  assignPoints();
+  renderScoreboard();
+  updateTurnText();
+  document.querySelectorAll('.frog-card').forEach(card => card.addEventListener('click', handleCardClick));
+</script>
+</body>
+</html>
